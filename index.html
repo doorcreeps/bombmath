@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Обезвредь бомбу | Таблица умножения — кастомное время</title>
+    <style>
+        * {
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0f1722 0%, #03060c 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Courier New', monospace, system-ui;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .game-wrapper {
+            background: rgba(0, 0, 0, 0.65);
+            border-radius: 3rem;
+            padding: 1.2rem;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.6);
+        }
+
+        .game-panel {
+            background: #1e2a32e6;
+            border-radius: 2.2rem;
+            padding: 1.8rem 1.5rem;
+            text-align: center;
+            box-shadow: inset 0 0 6px #2d3e4b, 0 12px 24px black;
+            border: 1px solid #5f7f8f;
+        }
+
+        .menu-screen, .game-screen {
+            transition: 0.2s ease;
+        }
+
+        .menu-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .game-screen {
+            display: none;
+            flex-direction: column;
+        }
+
+        .game-title {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #ffcf4a;
+            text-shadow: 0 4px 0 #7a2e00;
+            letter-spacing: 2px;
+            margin-bottom: 0.5rem;
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .difficulty-btn {
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 12px 28px;
+            border-radius: 60px;
+            font-family: monospace;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #1a2a1a;
+            transition: 0.07s linear;
+            min-width: 130px;
+            color: white !important;
+        }
+
+        .difficulty-easy { background: #2b6e3c; box-shadow: 0 6px 0 #1e4a2a; }
+        .difficulty-medium { background: #c97e2a; box-shadow: 0 6px 0 #8b4e1a; }
+        .difficulty-hard { background: #9e2d2f; box-shadow: 0 6px 0 #631a1c; }
+        .difficulty-custom { background: #5f4c8b; box-shadow: 0 6px 0 #3a2a5a; }
+
+        .custom-time-panel {
+            background: #0f1a1fcc;
+            border-radius: 60px;
+            padding: 15px 20px;
+            margin: 10px 0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .custom-time-panel label {
+            color: #ffefb9;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .custom-time-input {
+            background: #2a2f3a;
+            border: 2px solid #ffaa66;
+            font-size: 1.5rem;
+            width: 120px;
+            text-align: center;
+            font-family: monospace;
+            font-weight: bold;
+            padding: 8px 5px;
+            border-radius: 60px;
+            outline: none;
+            color: white;
+        }
+        
+        .apply-custom-btn {
+            background: #7e5aa8;
+            border: none;
+            font-size: 1.2rem;
+            padding: 8px 20px;
+            border-radius: 60px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #4a2e6e;
+            transition: 0.05s linear;
+        }
+        
+        .apply-custom-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #4a2e6e;
+        }
+
+        .bomb-area {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            margin-bottom: 0.8rem;
+        }
+
+        .bomb {
+            font-size: 5.8rem;
+            filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.6));
+            transition: transform 0.1s ease;
+            animation: float 2s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .timer-ring {
+            position: absolute;
+            bottom: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f1a1f;
+            padding: 0.3rem 1rem;
+            border-radius: 60px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 1.6rem;
+            letter-spacing: 1px;
+            color: #ffcf9a;
+            box-shadow: inset 0 0 6px black, 0 4px 10px black;
+            border: 1px solid #ff9f4a;
+            white-space: nowrap;
+        }
+
+        .timer-value {
+            font-size: 1.9rem;
+            font-weight: 800;
+            background: #000000aa;
+            padding: 0 0.6rem;
+            border-radius: 40px;
+            font-family: 'Courier New', monospace;
+            color: white;
+        }
+
+        .danger {
+            animation: pulseRed 0.7s infinite;
+        }
+
+        @keyframes pulseRed {
+            0% { text-shadow: 0 0 2px red; color: #ffaaaa; }
+            100% { text-shadow: 0 0 14px #ff2200; color: #ff7777; }
+        }
+
+        .equation {
+            background: #0a111ccc;
+            padding: 0.8rem;
+            border-radius: 3rem;
+            margin: 1.2rem 0;
+            font-size: 2.4rem;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            color: #f9eec1;
+            text-shadow: 0 2px 0 #1e1a0c;
+            letter-spacing: 2px;
+            box-shadow: inset 0 3px 8px #00000055, 0 5px 12px black;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 16px 0 12px;
+        }
+
+        .answer-input {
+            background: #2a2f3a;
+            border: 2px solid #ffaa66;
+            font-size: 1.9rem;
+            width: 150px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            padding: 10px 5px;
+            border-radius: 60px;
+            outline: none;
+            color: white;
+            caret-color: #ffaa66;
+        }
+        
+        .answer-input::placeholder {
+            color: #bbbbbb;
+            opacity: 0.8;
+        }
+
+        .submit-btn {
+            background: #ff914d;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 10px 24px;
+            border-radius: 60px;
+            font-family: monospace;
+            cursor: pointer;
+            transition: 0.05s linear;
+            box-shadow: 0 5px 0 #964B1E;
+            color: white !important;
+        }
+
+        .submit-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #964B1E;
+        }
+
+        .reset-btn {
+            background: #3e5a6b;
+            box-shadow: 0 5px 0 #253a46;
+            color: white !important;
+        }
+
+        .status {
+            background: #00000077;
+            border-radius: 2rem;
+            padding: 8px;
+            margin: 12px 0 0;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 1.1rem;
+            color: white;
+        }
+        
+        .score-card, .streak-card {
+            color: #ffde9c;
+            background: #1f2937;
+            padding: 5px 14px;
+            border-radius: 2rem;
+        }
+
+        .message-area {
+            margin-top: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            background: #00000099;
+            padding: 8px;
+            border-radius: 28px;
+            color: #ffda88;
+        }
+
+        .level-badge {
+            background: #2f3e46;
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #ffefb9;
+        }
+
+        footer {
+            font-size: 0.7rem;
+            margin-top: 12px;
+            color: #ccddee;
+        }
+    </style>
+</head>
+<body>
+<div class="game-wrapper">
+    <div class="game-panel" id="gamePanel">
+        <!-- МЕНЮ ВЫБОРА СЛОЖНОСТИ -->
+        <div id="menuScreen" class="menu-screen">
+            <div class="game-title">💣 ОБЕЗВРЕДЬ БОМБУ 💣</div>
+            <div style="font-size:1rem; margin-bottom: 0px; color: #eef4ff;">Таблица умножения — выбери сложность</div>
+            <div class="difficulty-buttons">
+                <button class="difficulty-btn difficulty-easy" data-diff="easy">🟢 ЛЁГКИЙ</button>
+                <button class="difficulty-btn difficulty-medium" data-diff="medium">🟠 СРЕДНИЙ</button>
+                <button class="difficulty-btn difficulty-hard" data-diff="hard">🔴 СЛОЖНЫЙ</button>
+                <button class="difficulty-btn difficulty-custom" data-diff="custom">✨ КАСТОМНОЕ</button>
+            </div>
+            
+            <!-- Панель кастомного времени -->
+            <div class="custom-time-panel">
+                <label>⏱️ Кастомное время (сек):</label>
+                <input type="number" id="customTimeInput" class="custom-time-input" min="5" max="600" value="30" step="1">
+                <button id="applyCustomTimeBtn" class="apply-custom-btn">🎯 Применить и играть</button>
+            </div>
+            <div style="font-size: 0.8rem; background:#000000aa; padding: 6px 16px; border-radius: 48px; color: #f5f5dc;">
+                ⚡ Лёгкий: +время, табл. 2-5 | Средний: 2-9 | Сложный: 2-10, меньше бонусов<br>
+                ✨ Кастомное: выбери время от 5 до 600 секунд, таблица умножения 2-9
+            </div>
+        </div>
+
+        <!-- ЭКРАН ИГРЫ -->
+        <div id="gameScreen" class="game-screen">
+            <div class="level-badge" id="difficultyLabel">⚙️ Сложность: --</div>
+            <div class="bomb-area">
+                <div class="bomb" id="bombEmoji">💣</div>
+                <div class="timer-ring">
+                    ⏱️ <span id="timerDisplay" class="timer-value">0.0</span> сек
+                </div>
+            </div>
+            <div class="equation">
+                <span id="questionText" style="color: #f9eec1;">5 × 6 = ?</span>
+            </div>
+            <div class="input-group">
+                <input type="number" id="answerInput" class="answer-input" placeholder="?" inputmode="numeric" autocomplete="off">
+                <button id="submitBtn" class="submit-btn">💥 Обезвредить</button>
+                <button id="resetGameBtn" class="submit-btn reset-btn">🔄 Заново</button>
+                <button id="menuBtn" class="submit-btn reset-btn" style="background:#5f4c3c; box-shadow:0 5px 0 #3e2e22;">🏠 Меню</button>
+            </div>
+            <div class="status">
+                <div class="score-card">🎯 Очки: <span id="scoreValue">0</span></div>
+                <div class="streak-card">⚡ Подряд: <span id="streakValue">0</span></div>
+            </div>
+            <div id="messageBox" class="message-area">⚡ Выбери сложность или кастомное время в меню!</div>
+            <footer>✔️ Верный ответ → +время | ❌ Ошибка → потеря времени и сброс серии</footer>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // DOM элементы
+        const menuScreen = document.getElementById('menuScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const difficultyLabel = document.getElementById('difficultyLabel');
+        const bombEmoji = document.getElementById('bombEmoji');
+        const timerDisplaySpan = document.getElementById('timerDisplay');
+        const questionSpan = document.getElementById('questionText');
+        const answerInput = document.getElementById('answerInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const resetGameBtn = document.getElementById('resetGameBtn');
+        const menuBtn = document.getElementById('menuBtn');
+        const scoreSpan = document.getElementById('scoreValue');
+        const streakSpan = document.getElementById('streakValue');
+        const messageBox = document.getElementById('messageBox');
+        const customTimeInput = document.getElementById('customTimeInput');
+        const applyCustomTimeBtn = document.getElementById('applyCustomTimeBtn');
+
+        // Игровые переменные
+        let currentMode = 'menu';        // 'easy', 'medium', 'hard', 'custom'
+        let customStartTime = 30.0;       // секунд для кастомного режима
+        let gameActive = false;
+        let bombTimerInterval = null;
+        
+        let currentScore = 0;
+        let currentStreak = 0;
+        let timeLeft = 10.0;
+        
+        let currentFactor1 = 2;
+        let currentFactor2 = 2;
+        let currentAnswer = 4;
+        
+        // Получение диапазона таблицы умножения
+        function getMultiplicationRange() {
+            if (currentMode === 'easy') return { min: 2, max: 5 };
+            if (currentMode === 'medium' || currentMode === 'custom') return { min: 2, max: 9 };
+            if (currentMode === 'hard') return { min: 2, max: 10 };
+            return { min: 2, max: 9 };
+        }
+        
+        function generateNewEquation() {
+            const range = getMultiplicationRange();
+            let a = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+            let b = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+            currentFactor1 = a;
+            currentFactor2 = b;
+            currentAnswer = a * b;
+            questionSpan.innerText = `${currentFactor1} × ${currentFactor2} = ?`;
+        }
+        
+        function updateUI() {
+            if (!gameActive) return;
+            timerDisplaySpan.innerText = timeLeft.toFixed(1);
+            scoreSpan.innerText = currentScore;
+            streakSpan.innerText = currentStreak;
+            
+            if (timeLeft <= 3.0 && gameActive) {
+                bombEmoji.style.textShadow = "0 0 12px #ff3300";
+                bombEmoji.style.filter = "drop-shadow(0 0 8px red)";
+                timerDisplaySpan.classList.add('danger');
+                if(timeLeft <= 1.5) bombEmoji.innerText = "💣💥";
+                else bombEmoji.innerText = "💣";
+                if(timeLeft <= 1.2 && gameActive) messageBox.innerHTML = "⚠️ КРИТИЧЕСКИ МАЛО ВРЕМЕНИ! ⚠️";
+            } else {
+                bombEmoji.style.textShadow = "none";
+                bombEmoji.style.filter = "";
+                timerDisplaySpan.classList.remove('danger');
+                if(gameActive) bombEmoji.innerText = "💣";
+            }
+            if (!gameActive) bombEmoji.innerText = "💀💥";
+        }
+        
+        function explodeBomb() {
+            if (!gameActive) return;
+            gameActive = false;
+            if (bombTimerInterval) {
+                clearInterval(bombTimerInterval);
+                bombTimerInterval = null;
+            }
+            messageBox.innerHTML = "💣💥 БА-БАХ! Бомба взорвалась! Нажми «Заново» или «Меню» 💥💣";
+            messageBox.style.background = "#8b0000cc";
+            submitBtn.disabled = true;
+            answerInput.disabled = true;
+            updateUI();
+        }
+        
+        function updateTimerAndCheck() {
+            if (!gameActive) return;
+            timeLeft -= 0.1;
+            if (timeLeft < 0) timeLeft = 0;
+            updateUI();
+            if (timeLeft <= 0.0 && gameActive) {
+                explodeBomb();
+            }
+        }
+        
+        function restartTimerInterval() {
+            if (bombTimerInterval) clearInterval(bombTimerInterval);
+            bombTimerInterval = setInterval(() => {
+                updateTimerAndCheck();
+            }, 100);
+        }
+        
+        function addTimeReward() {
+            let baseReward = 1.2;
+            if (currentMode === 'easy') baseReward = 1.8;
+            else if (currentMode === 'medium') baseReward = 1.3;
+            else if (currentMode === 'hard') baseReward = 1.0;
+            else if (currentMode === 'custom') baseReward = 1.4;  // кастомный режим щедрее
+            
+            let streakBonus = 0;
+            if (currentStreak >= 5) streakBonus = 0.6;
+            else if (currentStreak >= 3) streakBonus = 0.3;
+            else if (currentStreak >= 1) streakBonus = 0.1;
+            
+            let added = baseReward + streakBonus;
+            let maxTime = 999; // по умолчанию без жесткого лимита, но оставим разумный предел
+            if (currentMode === 'easy') maxTime = 12.0;
+            else if (currentMode === 'medium') maxTime = 11.0;
+            else if (currentMode === 'hard') maxTime = 9.5;
+            else maxTime = Math.max(customStartTime + 5, 120); // кастомный режим: максимум не более стартового+5, но не меньше 120
+            // Для кастомного режима позволим накапливать, но не более чем стартовое время + 15 секунд
+            if (currentMode === 'custom') {
+                maxTime = customStartTime + 15;
+            }
+            timeLeft = Math.min(timeLeft + added, maxTime);
+            updateUI();
+            messageBox.innerHTML = `✅ Верно! +${added.toFixed(1)} сек! (серия ${currentStreak}) 🧨`;
+            messageBox.style.background = "#2f6b47cc";
+            setTimeout(() => {
+                if(gameActive) messageBox.style.background = "#00000099";
+                if(gameActive && timeLeft<=3) messageBox.innerHTML = "🔥 Бомба трещит! Быстрее!";
+                else if(gameActive) messageBox.innerHTML = "Продолжай обезвреживать!";
+            }, 1300);
+        }
+        
+        function penaltyMistake() {
+            let penalty = (currentMode === 'hard') ? 2.5 : 2.0;
+            if (currentMode === 'easy') penalty = 1.5;
+            if (currentMode === 'custom') penalty = 1.8;
+            timeLeft = Math.max(timeLeft - penalty, 0.0);
+            updateUI();
+            currentStreak = 0;
+            streakSpan.innerText = 0;
+            messageBox.innerHTML = `❌ Неверно! -${penalty.toFixed(1)} сек! Серия сброшена.`;
+            messageBox.style.background = "#a12f2fcc";
+            setTimeout(() => {
+                if(gameActive) messageBox.style.background = "#00000099";
+                if(gameActive && timeLeft<=3) messageBox.innerHTML = "⚠️ Бомба близка к детонации!";
+                else if(gameActive) messageBox.innerHTML = "Внимательнее, повтори таблицу!";
+            }, 1500);
+            if (timeLeft <= 0.0 && gameActive) explodeBomb();
+        }
+        
+        function handleAnswer() {
+            if (!gameActive) {
+                messageBox.innerHTML = "Игра не активна. Нажми 'Заново' или вернись в меню.";
+                return;
+            }
+            const raw = answerInput.value.trim();
+            if (raw === "") {
+                messageBox.innerHTML = "📛 Введи число! Бомба тикает...";
+                return;
+            }
+            const userAnswer = Number(raw);
+            if (isNaN(userAnswer)) {
+                messageBox.innerHTML = "🔢 Только числа!";
+                return;
+            }
+            
+            if (userAnswer === currentAnswer) {
+                currentScore += 10;
+                currentStreak += 1;
+                scoreSpan.innerText = currentScore;
+                streakSpan.innerText = currentStreak;
+                addTimeReward();
+                generateNewEquation();
+                answerInput.value = "";
+                answerInput.focus();
+                if (timeLeft <= 0) explodeBomb();
+                else {
+                    bombEmoji.style.transform = "scale(0.92)";
+                    setTimeout(() => { if(gameActive) bombEmoji.style.transform = ""; }, 100);
+                }
+            } else {
+                penaltyMistake();
+                currentStreak = 0;
+                streakSpan.innerText = 0;
+                generateNewEquation();
+                answerInput.value = "";
+                answerInput.focus();
+                if (timeLeft <= 0) explodeBomb();
+            }
+            updateUI();
+        }
+        
+        function startGameWithMode(mode, initialTime = null) {
+            if (bombTimerInterval) {
+                clearInterval(bombTimerInterval);
+                bombTimerInterval = null;
+            }
+            
+            currentMode = mode;
+            
+            // Установка начального времени
+            if (initialTime !== null && mode === 'custom') {
+                timeLeft = Math.min(Math.max(initialTime, 5), 600);
+                customStartTime = timeLeft;
+            } else if (mode === 'easy') timeLeft = 12.0;
+            else if (mode === 'medium') timeLeft = 10.0;
+            else if (mode === 'hard') timeLeft = 8.0;
+            else if (mode === 'custom') {
+                // если вызвали без конкретного времени, берем из поля
+                let rawCustom = parseFloat(customTimeInput.value);
+                if (isNaN(rawCustom)) rawCustom = 30;
+                rawCustom = Math.min(Math.max(rawCustom, 5), 600);
+                timeLeft = rawCustom;
+                customStartTime = timeLeft;
+                customTimeInput.value = rawCustom;
+            }
+            
+            currentScore = 0;
+            currentStreak = 0;
+            gameActive = true;
+            
+            generateNewEquation();
+            answerInput.value = "";
+            answerInput.disabled = false;
+            submitBtn.disabled = false;
+            
+            let diffText = "";
+            if (mode === 'easy') diffText = "🟢 ЛЁГКИЙ (таблица 2-5, больше времени)";
+            else if (mode === 'medium') diffText = "🟠 СРЕДНИЙ (таблица 2-9)";
+            else if (mode === 'hard') diffText = "🔴 СЛОЖНЫЙ (таблица 2-10, меньше бонусов)";
+            else diffText = `✨ КАСТОМНОЕ (${timeLeft.toFixed(1)} сек, таблица 2-9)`;
+            difficultyLabel.innerText = `💣 Сложность: ${diffText}`;
+            
+            messageBox.innerHTML = `Игра началась! ${diffText}. Решай примеры!`;
+            messageBox.style.background = "#00000099";
+            bombEmoji.style.filter = "";
+            bombEmoji.style.textShadow = "";
+            timerDisplaySpan.classList.remove('danger');
+            bombEmoji.innerText = "💣";
+            
+            updateUI();
+            restartTimerInterval();
+            answerInput.focus();
+        }
+        
+        function showMenu() {
+            if (bombTimerInterval) {
+                clearInterval(bombTimerInterval);
+                bombTimerInterval = null;
+            }
+            gameActive = false;
+            menuScreen.style.display = "flex";
+            gameScreen.style.display = "none";
+            answerInput.disabled = true;
+            submitBtn.disabled = true;
+        }
+        
+        function switchToGame(mode, customSec = null) {
+            menuScreen.style.display = "none";
+            gameScreen.style.display = "flex";
+            if (mode === 'custom' && customSec !== null) {
+                startGameWithMode('custom', customSec);
+            } else {
+                startGameWithMode(mode);
+            }
+        }
+        
+        function resetCurrentGame() {
+            if (document.getElementById('gameScreen').style.display === 'flex') {
+                if (bombTimerInterval) clearInterval(bombTimerInterval);
+                startGameWithMode(currentMode, currentMode === 'custom' ? customStartTime : null);
+            }
+        }
+        
+        // Обработчики кнопок меню
+        document.querySelectorAll('.difficulty-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const diff = btn.getAttribute('data-diff');
+                if (diff === 'easy') switchToGame('easy');
+                else if (diff === 'medium') switchToGame('medium');
+                else if (diff === 'hard') switchToGame('hard');
+                else if (diff === 'custom') {
+                    let customVal = parseFloat(customTimeInput.value);
+                    if (isNaN(customVal)) customVal = 30;
+                    customVal = Math.min(Math.max(customVal, 5), 600);
+                    customTimeInput.value = customVal;
+                    switchToGame('custom', customVal);
+                }
+            });
+        });
+        
+        // Кнопка "Применить и играть" для кастомного времени
+        applyCustomTimeBtn.addEventListener('click', () => {
+            let customVal = parseFloat(customTimeInput.value);
+            if (isNaN(customVal)) customVal = 30;
+            customVal = Math.min(Math.max(customVal, 5), 600);
+            customTimeInput.value = customVal;
+            switchToGame('custom', customVal);
+        });
+        
+        submitBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (gameActive) handleAnswer();
+            else messageBox.innerHTML = "Игра не активна, нажми 'Заново' или вернись в меню.";
+        });
+        
+        resetGameBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (document.getElementById('gameScreen').style.display === 'flex') {
+                resetCurrentGame();
+            }
+        });
+        
+        menuBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            showMenu();
+        });
+        
+        answerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && gameActive && document.getElementById('gameScreen').style.display === 'flex') {
+                e.preventDefault();
+                handleAnswer();
+            }
+        });
+        
+        // Ограничение ввода в кастомное поле
+        customTimeInput.addEventListener('change', () => {
+            let v = parseFloat(customTimeInput.value);
+            if (isNaN(v)) customTimeInput.value = 30;
+            else if (v < 5) customTimeInput.value = 5;
+            else if (v > 600) customTimeInput.value = 600;
+        });
+        
+        // Инициализация: показываем меню
+        menuScreen.style.display = "flex";
+        gameScreen.style.display = "none";
+        gameActive = false;
+        answerInput.disabled = true;
+        submitBtn.disabled = true;
+        messageBox.innerHTML = "🌟 Выбери уровень сложности или установи кастомное время (5–600 сек)! 🌟";
+    })();
+</script>
+</body>
+</html>
